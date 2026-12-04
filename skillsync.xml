@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+    <name>Skill Sync</name>
+    <key>skillsync</key>
+    <state>alpha</state>
+    <logo></logo>
+    <description>
+        <short>
+            <en>Synchronize approved Claude Code skills across teams by profile, group, and entity.</en>
+            <es>Sincroniza skills aprobadas de Claude Code entre equipos según perfil, grupo y entidad.</es>
+        </short>
+        <long>
+            <en>Skill Sync connects GLPI 12 to external Git repositories of Claude Code skills, enforces commit/hash approval workflows, assigns skills by profile, group, and entity, and exposes a manifest endpoint for CLI synchronization.</en>
+            <es>Skill Sync conecta GLPI 12 con repositorios Git externos de skills de Claude Code, aplica flujo de aprobación por commit y hash, asigna skills por perfil, grupo y entidad, y expone un endpoint de manifiesto para sincronización por CLI.</es>
+        </long>
+    </description>
+    <homepage>https://github.com/YagoOtero/AI-skills-context-control</homepage>
+    <download></download>
+    <issues></issues>
+    <readme></readme>
+    <authors>
+        <author>Yago Otero</author>
+    </authors>
+    <versions>
+        <version>
+            <num>0.1.0</num>
+            <compatibility>~12.0.0</compatibility>
+        </version>
+    </versions>
+    <langs>
+        <lang>en_GB</lang>
+        <lang>es_ES</lang>
+    </langs>
+    <license>GPLv2+</license>
+    <tags>
+        <en>
+            <tag>skills</tag>
+            <tag>claude</tag>
+            <tag>git</tag>
+            <tag>sync</tag>
+        </en>
+    </tags>
+</root>

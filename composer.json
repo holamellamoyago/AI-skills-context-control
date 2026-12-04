@@ -1,0 +1,14 @@
+{
+    "name": "glpi-plugin/skillsync",
+    "description": "GLPI 12 plugin to synchronize Claude Code skills across teams by profile, group, and entity",
+    "type": "glpi-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "GlpiPlugin\\Skillsync\\": "src/"
+        }
+    }
+}
