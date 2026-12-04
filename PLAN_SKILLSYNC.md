@@ -41,7 +41,7 @@ Plugin de GLPI 12 que sincroniza skills de Claude Code entre compañeros según 
 - [x] P3 · Esqueleto del plugin e instalación de tablas · modelo: sonnet · deps: P2 · commit: `1327564`
 - [x] P4 · Itemtypes Repositorio y Skill (catálogo) · modelo: sonnet · deps: P3 · commit: `ff64fbd`
 - [x] P5 · Lector del repo Git y escaneo de skills · modelo: sonnet · deps: P4 · commit: `1f0916a`
-- [ ] P6 · Aprobación por versión y verificación de hash · modelo: opus · deps: P5
+- [x] P6 · Aprobación por versión y verificación de hash · modelo: opus · deps: P5 · commit: `d50fe18`
 - [ ] P7 · Asignaciones perfil/grupo/entidad (UI tipo Autorizaciones) · modelo: sonnet · deps: P4
 - [ ] P8 · Endpoint «mis skills» y tokens · modelo: sonnet · deps: P6, P7
 - [ ] P9 · CLI de sincronización · modelo: sonnet · deps: P8
