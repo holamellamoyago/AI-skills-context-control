@@ -55,21 +55,50 @@ class Menu extends CommonGLPI
      */
     public static function getMenuContent()
     {
-        if (
-            !Session::haveRightsOr(Profile::RIGHT_REPOSITORY, [READ, UPDATE, CREATE])
-            && !Session::haveRight(Profile::RIGHT_SKILL, READ)
-            && !Session::haveRight(Profile::RIGHT_ASSIGNMENT, READ)
-            && !Session::haveRight(Profile::RIGHT_APPROVE, READ)
-            && !Session::getLoginUserID()
-        ) {
+        $options = [];
+        $defaultPage = null;
+
+        if (Session::haveRight(Profile::RIGHT_SKILL, READ)) {
+            $skillSearch = Skill::getSearchURL(false);
+            $options['skill'] = [
+                'title' => Skill::getTypeName(Session::getPluralNumber()),
+                'page'  => $skillSearch,
+                'icon'  => Skill::getIcon(),
+                'links' => [
+                    'search' => $skillSearch,
+                ],
+            ];
+            $defaultPage = $skillSearch;
+        }
+
+        if (Session::haveRight(Profile::RIGHT_REPOSITORY, READ)) {
+            $repoSearch = Repository::getSearchURL(false);
+            $repoLinks = [
+                'search' => $repoSearch,
+            ];
+            if (Repository::canCreate()) {
+                $repoLinks['add'] = Repository::getFormURL(false);
+            }
+            $options['repository'] = [
+                'title' => Repository::getTypeName(Session::getPluralNumber()),
+                'page'  => $repoSearch,
+                'icon'  => Repository::getIcon(),
+                'links' => $repoLinks,
+            ];
+            if ($defaultPage === null) {
+                $defaultPage = $repoSearch;
+            }
+        }
+
+        if ($options === []) {
             return false;
         }
 
         return [
             'title'   => self::getMenuName(),
-            'page'    => '/plugins/skillsync/',
+            'page'    => $defaultPage,
             'icon'    => self::getIcon(),
-            'options' => [],
+            'options' => $options,
         ];
     }
 }

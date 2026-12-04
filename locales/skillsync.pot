@@ -1,0 +1,92 @@
+# Skill Sync plugin for GLPI
+# Copyright (C) 2026 Yago Otero
+# This file is distributed under the same license as the Skill Sync package.
+msgid ""
+msgstr ""
+"Project-Id-Version: skillsync 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 23:00+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Skill Sync"
+msgstr ""
+
+msgid "Repositories"
+msgstr ""
+
+msgid "Skills catalog"
+msgstr ""
+
+msgid "Assignments"
+msgstr ""
+
+msgid "Approve skills"
+msgstr ""
+
+msgid "Repository"
+msgid_plural "Repositories"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Skill"
+msgid_plural "Skills"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "None (public repository)"
+msgstr ""
+
+msgid "HTTPS Token (PAT / Deploy Token)"
+msgstr ""
+
+msgid "SSH Private Key"
+msgstr ""
+
+msgid "Repository name is required."
+msgstr ""
+
+msgid "Repository URL is required."
+msgstr ""
+
+msgid "Repository URL"
+msgstr ""
+
+msgid "Branch"
+msgstr ""
+
+msgid "Authentication type"
+msgstr ""
+
+msgid "Access token / secret"
+msgstr ""
+
+msgid "Secret stored (leave blank to keep)"
+msgstr ""
+
+msgid "Enter token or private key"
+msgstr ""
+
+msgid "Clear stored secret"
+msgstr ""
+
+msgid "Last sync"
+msgstr ""
+
+msgid "Last commit"
+msgstr ""
+
+msgid "Last error"
+msgstr ""
+
+msgid "Slug"
+msgstr ""
+
+msgid "Path in repository"
+msgstr ""

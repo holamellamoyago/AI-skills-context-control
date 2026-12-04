@@ -27,6 +27,8 @@
 use Glpi\Plugin\Hooks;
 use GlpiPlugin\Skillsync\Menu;
 use GlpiPlugin\Skillsync\Profile;
+use GlpiPlugin\Skillsync\Repository;
+use GlpiPlugin\Skillsync\Skill;
 
 define('PLUGIN_SKILLSYNC_VERSION', '0.1.0');
 define('PLUGIN_SKILLSYNC_MIN_GLPI', '12.0.0');
@@ -48,6 +50,8 @@ function plugin_init_skillsync(): void
     ];
 
     Plugin::registerClass(Profile::class, ['addtabon' => \Profile::class]);
+    Plugin::registerClass(Repository::class);
+    Plugin::registerClass(Skill::class);
 
     if (Session::getLoginUserID()) {
         $PLUGIN_HOOKS[Hooks::MENU_TOADD]['skillsync'] = [

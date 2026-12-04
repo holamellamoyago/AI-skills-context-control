@@ -1,0 +1,85 @@
+# Skill Sync plugin for GLPI - English (UK)
+msgid ""
+msgstr ""
+"Project-Id-Version: skillsync 0.1.0\n"
+"Language: en_GB\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Skill Sync"
+msgstr "Skill Sync"
+
+msgid "Repositories"
+msgstr "Repositories"
+
+msgid "Skills catalog"
+msgstr "Skills catalog"
+
+msgid "Assignments"
+msgstr "Assignments"
+
+msgid "Approve skills"
+msgstr "Approve skills"
+
+msgid "Repository"
+msgid_plural "Repositories"
+msgstr[0] "Repository"
+msgstr[1] "Repositories"
+
+msgid "Skill"
+msgid_plural "Skills"
+msgstr[0] "Skill"
+msgstr[1] "Skills"
+
+msgid "None (public repository)"
+msgstr "None (public repository)"
+
+msgid "HTTPS Token (PAT / Deploy Token)"
+msgstr "HTTPS Token (PAT / Deploy Token)"
+
+msgid "SSH Private Key"
+msgstr "SSH Private Key"
+
+msgid "Repository name is required."
+msgstr "Repository name is required."
+
+msgid "Repository URL is required."
+msgstr "Repository URL is required."
+
+msgid "Repository URL"
+msgstr "Repository URL"
+
+msgid "Branch"
+msgstr "Branch"
+
+msgid "Authentication type"
+msgstr "Authentication type"
+
+msgid "Access token / secret"
+msgstr "Access token / secret"
+
+msgid "Secret stored (leave blank to keep)"
+msgstr "Secret stored (leave blank to keep)"
+
+msgid "Enter token or private key"
+msgstr "Enter token or private key"
+
+msgid "Clear stored secret"
+msgstr "Clear stored secret"
+
+msgid "Last sync"
+msgstr "Last sync"
+
+msgid "Last commit"
+msgstr "Last commit"
+
+msgid "Last error"
+msgstr "Last error"
+
+msgid "Slug"
+msgstr "Slug"
+
+msgid "Path in repository"
+msgstr "Path in repository"
