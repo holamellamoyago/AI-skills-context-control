@@ -24,6 +24,7 @@
  * -------------------------------------------------------------------------
  */
 
+use GlpiPlugin\Skillsync\CronTask as SkillsyncCronTask;
 use GlpiPlugin\Skillsync\Profile;
 
 /**
@@ -156,6 +157,15 @@ function plugin_skillsync_install(array $params = []): bool
 
     Profile::initProfile();
     Profile::createFirstAccess();
+
+    CronTask::register(
+        SkillsyncCronTask::class,
+        SkillsyncCronTask::TASK_SCAN_REPOSITORIES,
+        HOUR_TIMESTAMP,
+        [
+            'comment' => __('Scan configured Git repositories for skill updates', 'skillsync'),
+        ]
+    );
 
     return true;
 }

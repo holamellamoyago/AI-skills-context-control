@@ -25,6 +25,7 @@
  */
 
 use Glpi\Plugin\Hooks;
+use GlpiPlugin\Skillsync\CronTask as SkillsyncCronTask;
 use GlpiPlugin\Skillsync\Menu;
 use GlpiPlugin\Skillsync\Profile;
 use GlpiPlugin\Skillsync\Repository;
@@ -52,6 +53,7 @@ function plugin_init_skillsync(): void
     Plugin::registerClass(Profile::class, ['addtabon' => \Profile::class]);
     Plugin::registerClass(Repository::class);
     Plugin::registerClass(Skill::class);
+    Plugin::registerClass(SkillsyncCronTask::class);
 
     if (Session::getLoginUserID()) {
         $PLUGIN_HOOKS[Hooks::MENU_TOADD]['skillsync'] = [
