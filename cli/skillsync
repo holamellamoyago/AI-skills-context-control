@@ -1,0 +1,539 @@
+#!/usr/bin/env python3
+"""Skill Sync CLI - Synchronize approved Claude Code skills from GLPI 12."""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import binascii
+import getpass
+import hashlib
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+SLUG_RE = re.compile(r"^[a-z0-9_-]+$")
+DEFAULT_BASE_DIR = Path.home() / ".claude" / "skills" / "synced"
+CONFIG_FILENAME = ".skillsync-config.json"
+STATE_FILENAME = ".skillsync-state.json"
+REQUEST_TIMEOUT = 30
+
+
+class SkillSyncError(Exception):
+    """Domain error for Skill Sync CLI operations."""
+
+
+class ApiError(SkillSyncError):
+    """HTTP or API protocol error."""
+
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(f"HTTP {status}: {message}")
+        self.status = status
+        self.message = message
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def get_synced_dir(cli_dir: str | None = None) -> Path:
+    raw = cli_dir or os.environ.get("SKILLSYNC_DIR")
+    if raw:
+        return Path(raw).expanduser().resolve()
+    return DEFAULT_BASE_DIR.expanduser().resolve()
+
+
+def get_config_path(synced_dir: Path) -> Path:
+    return synced_dir / CONFIG_FILENAME
+
+
+def get_state_path(synced_dir: Path) -> Path:
+    return synced_dir / STATE_FILENAME
+
+
+def ensure_dir(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=True)
+
+
+def atomic_write_json(path: Path, data: dict[str, Any], private: bool = False) -> None:
+    ensure_dir(path.parent)
+    fd, tmp_name = tempfile.mkstemp(prefix=".tmp-", suffix=".json", dir=str(path.parent))
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+        if private and os.name == "posix":
+            os.chmod(tmp_path, 0o600)
+        os.replace(tmp_path, path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
+
+
+def load_json_file(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {}
+    try:
+        with path.open("r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            raise SkillSyncError(f"Invalid JSON object in {path}")
+        return data
+    except json.JSONDecodeError as exc:
+        raise SkillSyncError(f"Corrupted JSON file {path}: {exc}") from exc
+
+
+def normalize_base_url(url: str) -> str:
+    cleaned = url.strip().rstrip("/")
+    parsed = urllib.parse.urlparse(cleaned)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise SkillSyncError(f"Invalid GLPI URL: {url!r}. Expected http(s)://host[:port]")
+    return cleaned
+
+
+def resolve_credentials(args: argparse.Namespace, synced_dir: Path) -> tuple[str, str]:
+    config = load_json_file(get_config_path(synced_dir))
+    url = getattr(args, "url", None) or os.environ.get("SKILLSYNC_URL") or config.get("url")
+    token = getattr(args, "token", None) or os.environ.get("SKILLSYNC_TOKEN") or config.get("token")
+
+    if not url or not token:
+        raise SkillSyncError(
+            "Not logged in. Run 'skillsync login --url <GLPI_URL> --token <API_TOKEN>' first."
+        )
+    return normalize_base_url(str(url)), str(token).strip()
+
+
+def api_request(
+    base_url: str,
+    path_or_url: str,
+    token: str,
+    method: str = "GET",
+    payload: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if path_or_url.startswith("http://") or path_or_url.startswith("https://"):
+        full_url = path_or_url
+    else:
+        full_url = urllib.parse.urljoin(base_url + "/", path_or_url.lstrip("/"))
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/json",
+    }
+    body: bytes | None = None
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
+        body = json.dumps(payload).encode("utf-8")
+
+    req = urllib.request.Request(full_url, data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
+            raw = resp.read().decode("utf-8")
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as exc:
+        raw_err = exc.read().decode("utf-8", errors="replace")
+        msg = raw_err
+        try:
+            err_json = json.loads(raw_err)
+            if isinstance(err_json, dict) and "error" in err_json:
+                msg = str(err_json["error"])
+        except json.JSONDecodeError:
+            pass
+        raise ApiError(exc.code, msg) from exc
+    except urllib.error.URLError as exc:
+        raise SkillSyncError(f"Connection error to {full_url}: {exc.reason}") from exc
+    except json.JSONDecodeError as exc:
+        raise SkillSyncError(f"Invalid JSON response from {full_url}: {exc}") from exc
+
+
+def validate_slug(slug: str) -> str:
+    if not slug or not SLUG_RE.match(slug):
+        raise SkillSyncError(f"Invalid skill slug {slug!r}: must match ^[a-z0-9_-]+$")
+    return slug
+
+
+def validate_rel_path(rel_path: str) -> Path:
+    if not rel_path or "\x00" in rel_path or "\\" in rel_path:
+        raise SkillSyncError(f"Invalid relative file path: {rel_path!r}")
+    if rel_path.startswith("/"):
+        raise SkillSyncError(f"Absolute file path not allowed: {rel_path!r}")
+    parts = rel_path.split("/")
+    if any(p in ("", ".", "..") for p in parts):
+        raise SkillSyncError(f"Unsafe path traversal in file path: {rel_path!r}")
+    return Path(*parts)
+
+
+def compute_content_hash(files: list[tuple[str, bytes]]) -> str:
+    """Match GitReader::computeContentHashFromFiles() byte-for-byte."""
+    ordered = sorted(files, key=lambda item: item[0].encode("utf-8"))
+    ctx = hashlib.sha256()
+    for rel_path, content in ordered:
+        header = f"{rel_path}\x00{len(content)}\x00".encode("utf-8")
+        ctx.update(header)
+        ctx.update(content)
+        ctx.update(b"\n")
+    return ctx.hexdigest()
+
+
+def verify_and_decode_download(
+    manifest_skill: dict[str, Any],
+    download_data: dict[str, Any],
+) -> list[tuple[str, bytes]]:
+    expected_slug = validate_slug(str(manifest_skill.get("slug", "")))
+    expected_skill_id = int(manifest_skill["id"])
+    version = manifest_skill["version"]
+    expected_version_id = int(version["id"])
+    expected_content_hash = str(version["content_hash"])
+
+    if int(download_data.get("skill_id", -1)) != expected_skill_id:
+        raise SkillSyncError(f"Download skill_id mismatch for {expected_slug}")
+    if str(download_data.get("slug", "")) != expected_slug:
+        raise SkillSyncError(f"Download slug mismatch for {expected_slug}")
+    if int(download_data.get("version_id", -1)) != expected_version_id:
+        raise SkillSyncError(f"Download version_id mismatch for {expected_slug}")
+    if str(download_data.get("content_hash", "")) != expected_content_hash:
+        raise SkillSyncError(
+            f"Download content_hash mismatch for {expected_slug}: "
+            f"expected {expected_content_hash}, got {download_data.get('content_hash')}"
+        )
+
+    raw_files = download_data.get("files")
+    if not isinstance(raw_files, list) or not raw_files:
+        raise SkillSyncError(f"No files returned for skill {expected_slug}")
+
+    decoded_files: list[tuple[str, bytes]] = []
+    for entry in raw_files:
+        if not isinstance(entry, dict):
+            raise SkillSyncError(f"Invalid file entry in download for {expected_slug}")
+        rel_path = str(entry.get("path", ""))
+        validate_rel_path(rel_path)
+
+        expected_file_sha = str(entry.get("sha256", "")).lower()
+        b64_data = entry.get("content_base64")
+        if not isinstance(b64_data, str):
+            raise SkillSyncError(f"Missing content_base64 for {expected_slug}/{rel_path}")
+
+        try:
+            content = base64.b64decode(b64_data, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise SkillSyncError(
+                f"Invalid base64 content for {expected_slug}/{rel_path}: {exc}"
+            ) from exc
+
+        actual_file_sha = hashlib.sha256(content).hexdigest()
+        if actual_file_sha != expected_file_sha:
+            raise SkillSyncError(
+                f"SHA-256 mismatch for {expected_slug}/{rel_path}: "
+                f"expected {expected_file_sha}, got {actual_file_sha}"
+            )
+
+        decoded_files.append((rel_path, content))
+
+    computed_global_hash = compute_content_hash(decoded_files)
+    if computed_global_hash != expected_content_hash:
+        raise SkillSyncError(
+            f"Global content_hash mismatch for {expected_slug}: "
+            f"expected {expected_content_hash}, got {computed_global_hash}"
+        )
+
+    return decoded_files
+
+
+def install_skill_files(synced_dir: Path, slug: str, files: list[tuple[str, bytes]]) -> None:
+    target_dir = synced_dir / slug
+    tmp_dir = Path(tempfile.mkdtemp(prefix=f".tmp-{slug}-", dir=str(synced_dir)))
+    try:
+        for rel_path, content in files:
+            rel = validate_rel_path(rel_path)
+            dest = (tmp_dir / rel).resolve()
+            if tmp_dir.resolve() not in dest.parents:
+                raise SkillSyncError(f"Path escapes skill directory: {rel_path}")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(content)
+
+        if target_dir.exists():
+            shutil.rmtree(target_dir)
+        os.replace(tmp_dir, target_dir)
+    except Exception:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        raise
+
+
+def is_local_dir_intact(skill_dir: Path, expected_content_hash: str) -> bool:
+    if not skill_dir.is_dir():
+        return False
+    files: list[tuple[str, bytes]] = []
+    for root, _, filenames in os.walk(skill_dir):
+        for fname in filenames:
+            full = Path(root) / fname
+            if full.is_symlink():
+                return False
+            rel = full.relative_to(skill_dir).as_posix()
+            files.append((rel, full.read_bytes()))
+    if not files:
+        return False
+    return compute_content_hash(files) == expected_content_hash
+
+
+def cmd_login(args: argparse.Namespace) -> int:
+    synced_dir = get_synced_dir(args.dir)
+    raw_url = args.url or os.environ.get("SKILLSYNC_URL") or input("GLPI URL (e.g. http://localhost:10012): ")
+    base_url = normalize_base_url(raw_url)
+    token = args.token or os.environ.get("SKILLSYNC_TOKEN") or getpass.getpass("GLPI API token: ")
+    token = token.strip()
+    if not token:
+        raise SkillSyncError("API token cannot be empty.")
+
+    manifest = api_request(base_url, "/plugins/skillsync/api/my-skills", token)
+    user = manifest.get("user", {})
+
+    config_path = get_config_path(synced_dir)
+    atomic_write_json(
+        config_path,
+        {
+            "url": base_url,
+            "token": token,
+            "user": user,
+            "updated_at": utc_now_iso(),
+        },
+        private=True,
+    )
+    print(f"Logged in as {user.get('name', 'unknown')} (id={user.get('id', '?')}).")
+    print(f"Configuration saved to {config_path}")
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    synced_dir = get_synced_dir(args.dir)
+    base_url, token = resolve_credentials(args, synced_dir)
+    manifest = api_request(base_url, "/plugins/skillsync/api/my-skills", token)
+    state = load_json_file(get_state_path(synced_dir))
+    local_skills: dict[str, Any] = state.get("skills", {}) if isinstance(state.get("skills"), dict) else {}
+
+    remote_skills = manifest.get("skills", [])
+    remote_by_slug: dict[str, dict[str, Any]] = {}
+    for item in remote_skills:
+        slug = validate_slug(str(item.get("slug", "")))
+        remote_by_slug[slug] = item
+
+    user = manifest.get("user", {})
+    print(f"User: {user.get('name', 'unknown')} (id={user.get('id', '?')})")
+    print(f"Synced directory: {synced_dir}")
+
+    if not remote_by_slug and not local_skills:
+        print("No skills assigned or synced.")
+        return 0
+
+    for slug, remote in sorted(remote_by_slug.items()):
+        version = remote["version"]
+        local = local_skills.get(slug)
+        skill_dir = synced_dir / slug
+        mandatory_tag = "mandatory" if remote.get("mandatory") else "optional"
+        label = version.get("label") or version.get("commit_hash", "")[:8]
+
+        if local is None:
+            status = "UNMANAGED_EXISTS" if skill_dir.exists() else "NEW"
+        elif (
+            int(local.get("version_id", -1)) == int(version["id"])
+            and str(local.get("content_hash", "")) == str(version["content_hash"])
+            and is_local_dir_intact(skill_dir, str(version["content_hash"]))
+        ):
+            status = "SYNCED"
+        else:
+            status = "UPDATE_AVAILABLE"
+
+        print(f"  - {slug} [{mandatory_tag}] ({label}): {status}")
+
+    for slug in sorted(local_skills.keys()):
+        if slug not in remote_by_slug:
+            print(f"  - {slug}: RETIRED (will be removed on sync)")
+
+    return 0
+
+
+def cmd_sync(args: argparse.Namespace) -> int:
+    synced_dir = get_synced_dir(args.dir)
+    base_url, token = resolve_credentials(args, synced_dir)
+    dry_run = bool(args.dry_run)
+
+    manifest = api_request(base_url, "/plugins/skillsync/api/my-skills", token)
+    state = load_json_file(get_state_path(synced_dir))
+    local_skills: dict[str, Any] = dict(state.get("skills", {})) if isinstance(state.get("skills"), dict) else {}
+
+    remote_skills = manifest.get("skills", [])
+    remote_by_slug: dict[str, dict[str, Any]] = {}
+    for item in remote_skills:
+        slug = validate_slug(str(item.get("slug", "")))
+        remote_by_slug[slug] = item
+
+    to_install_or_update: list[tuple[str, str, dict[str, Any]]] = []
+    up_to_date: list[str] = []
+    skipped_unmanaged: list[str] = []
+
+    for slug, remote in sorted(remote_by_slug.items()):
+        version = remote["version"]
+        local = local_skills.get(slug)
+        skill_dir = synced_dir / slug
+
+        if local is None and skill_dir.exists():
+            skipped_unmanaged.append(slug)
+            continue
+
+        if (
+            local is not None
+            and int(local.get("version_id", -1)) == int(version["id"])
+            and str(local.get("content_hash", "")) == str(version["content_hash"])
+            and is_local_dir_intact(skill_dir, str(version["content_hash"]))
+        ):
+            up_to_date.append(slug)
+        else:
+            action = "INSTALL" if local is None else "UPDATE"
+            to_install_or_update.append((action, slug, remote))
+
+    to_remove = [slug for slug in sorted(local_skills.keys()) if slug not in remote_by_slug]
+
+    if dry_run:
+        print(f"[DRY-RUN] Target directory: {synced_dir}")
+        for action, slug, remote in to_install_or_update:
+            ver = remote["version"]
+            label = ver.get("label") or ver.get("commit_hash", "")[:8]
+            print(f"  [{action}] {slug} -> {label} ({ver['content_hash'][:12]})")
+        for slug in to_remove:
+            print(f"  [REMOVE] {slug} (retired from manifest)")
+        for slug in up_to_date:
+            print(f"  [UP-TO-DATE] {slug}")
+        for slug in skipped_unmanaged:
+            print(f"  [SKIP] {slug} (unmanaged directory exists; will not overwrite)")
+        print(
+            f"[DRY-RUN] Summary: {len(to_install_or_update)} to sync, "
+            f"{len(to_remove)} to remove, {len(up_to_date)} up-to-date, "
+            f"{len(skipped_unmanaged)} skipped."
+        )
+        return 0
+
+    ensure_dir(synced_dir)
+    errors: list[str] = []
+
+    for slug in skipped_unmanaged:
+        print(f"[SKIP] {slug}: unmanaged directory exists in {synced_dir / slug}; not overwriting.", file=sys.stderr)
+
+    for action, slug, remote in to_install_or_update:
+        skill_id = int(remote["id"])
+        version = remote["version"]
+        version_id = int(version["id"])
+        download_url = str(
+            remote.get("download_url")
+            or f"/plugins/skillsync/api/skills/{skill_id}/download?version_id={version_id}"
+        )
+        try:
+            download_data = api_request(base_url, download_url, token)
+            decoded_files = verify_and_decode_download(remote, download_data)
+            install_skill_files(synced_dir, slug, decoded_files)
+
+            try:
+                api_request(
+                    base_url,
+                    "/plugins/skillsync/api/installs",
+                    token,
+                    method="POST",
+                    payload={
+                        "skill_id": skill_id,
+                        "version_id": version_id,
+                        "source": "cli",
+                    },
+                )
+            except SkillSyncError as exc:
+                print(f"[WARN] {slug}: installed locally, but failed to record install in GLPI: {exc}", file=sys.stderr)
+
+            local_skills[slug] = {
+                "skill_id": skill_id,
+                "version_id": version_id,
+                "label": version.get("label", ""),
+                "commit_hash": version.get("commit_hash", ""),
+                "content_hash": version["content_hash"],
+                "synced_at": utc_now_iso(),
+            }
+            print(f"[{action}] {slug} ({len(decoded_files)} files, hash {version['content_hash'][:12]})")
+        except SkillSyncError as exc:
+            errors.append(f"{slug}: {exc}")
+            print(f"[ERROR] {slug}: {exc}", file=sys.stderr)
+
+    for slug in to_remove:
+        target_dir = synced_dir / slug
+        if target_dir.exists():
+            shutil.rmtree(target_dir)
+        local_skills.pop(slug, None)
+        print(f"[REMOVE] {slug}")
+
+    for slug in up_to_date:
+        print(f"[UP-TO-DATE] {slug}")
+
+    atomic_write_json(
+        get_state_path(synced_dir),
+        {
+            "schema_version": 1,
+            "last_sync_at": utc_now_iso(),
+            "skills": local_skills,
+        },
+    )
+
+    if errors:
+        print(f"Sync completed with {len(errors)} error(s).", file=sys.stderr)
+        return 1
+
+    print("Sync completed successfully.")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="skillsync",
+        description="Synchronize approved Claude Code skills from GLPI Skill Sync.",
+    )
+    parser.add_argument(
+        "--dir",
+        help=f"Override synced skills directory (default: {DEFAULT_BASE_DIR})",
+    )
+
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    p_login = subparsers.add_parser("login", help="Authenticate and store GLPI URL and API token.")
+    p_login.add_argument("--url", help="Base URL of GLPI (e.g. http://localhost:10012)")
+    p_login.add_argument("--token", help="GLPI user API token")
+    p_login.set_defaults(func=cmd_login)
+
+    p_status = subparsers.add_parser("status", help="Show local vs remote skill status.")
+    p_status.add_argument("--url", help="Override GLPI URL")
+    p_status.add_argument("--token", help="Override GLPI API token")
+    p_status.set_defaults(func=cmd_status)
+
+    p_sync = subparsers.add_parser("sync", help="Download assigned skills and remove retired ones.")
+    p_sync.add_argument("--dry-run", action="store_true", help="List planned changes without writing files.")
+    p_sync.add_argument("--url", help="Override GLPI URL")
+    p_sync.add_argument("--token", help="Override GLPI API token")
+    p_sync.set_defaults(func=cmd_sync)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.func(args))
+    except SkillSyncError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
