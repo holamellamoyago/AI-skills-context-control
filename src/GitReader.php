@@ -255,22 +255,183 @@ class GitReader
      */
     public static function computeContentHash(string $skillDir): string
     {
+        $files = self::readRegularFilesFromDir($skillDir);
+
+        return self::computeContentHashFromFiles($files);
+    }
+
+    /**
+     * Read all regular files (excluding .git and symlinks) from a skill directory,
+     * sorted lexicographically by relative path.
+     *
+     * @param string $skillDir
+     * @return array<int, array{path: string, content: string, sha256: string}>
+     */
+    public static function readRegularFilesFromDir(string $skillDir): array
+    {
         $files = [];
         self::collectRegularFiles($skillDir, '', $files);
         usort($files, 'strcmp');
 
-        $ctx = hash_init('sha256');
+        $result = [];
         foreach ($files as $relPath) {
             $absPath = $skillDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relPath);
             $content = file_get_contents($absPath);
             if ($content === false) {
                 throw new RuntimeException('Unable to read skill file: ' . $relPath);
             }
-            $size = strlen($content);
-            hash_update($ctx, $relPath . "\0" . $size . "\0" . $content . "\n");
+            $result[] = [
+                'path'    => $relPath,
+                'content' => $content,
+                'sha256'  => hash('sha256', $content),
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Compute deterministic SHA-256 content hash from an ordered list of file entries.
+     *
+     * @param array<int, array{path: string, content: string}> $files
+     * @return string
+     */
+    public static function computeContentHashFromFiles(array $files): string
+    {
+        usort($files, static fn(array $a, array $b): int => strcmp($a['path'], $b['path']));
+
+        $ctx = hash_init('sha256');
+        foreach ($files as $file) {
+            $size = strlen($file['content']);
+            hash_update($ctx, $file['path'] . "\0" . $size . "\0" . $file['content'] . "\n");
         }
 
         return hash_final($ctx);
+    }
+
+    /**
+     * Resolve the current HEAD commit hash of a local repository clone.
+     *
+     * @param string $repoDir
+     * @return string
+     */
+    public static function getHeadCommit(string $repoDir): string
+    {
+        if (!is_dir($repoDir . '/.git')) {
+            throw new RuntimeException('Repository clone does not exist on disk.');
+        }
+
+        $res = self::runGit(['-C', $repoDir, 'rev-parse', 'HEAD'], Repository::AUTH_NONE, '');
+
+        return trim($res['stdout']);
+    }
+
+    /**
+     * Read regular files for a skill directory at a specific commit from git object storage.
+     *
+     * @param string $repoDir
+     * @param string $commitHash
+     * @param string $skillRelPath
+     * @return array<int, array{path: string, content: string, sha256: string}>
+     */
+    public static function readFilesAtCommit(string $repoDir, string $commitHash, string $skillRelPath): array
+    {
+        if (!is_dir($repoDir . '/.git')) {
+            throw new RuntimeException('Repository clone does not exist on disk.');
+        }
+        if (!preg_match('/\A[0-9a-f]{40}\z/i', $commitHash)) {
+            throw new RuntimeException('Invalid commit hash.');
+        }
+
+        $args = ['-C', $repoDir, 'ls-tree', '-r', '-z', '--full-tree', $commitHash];
+        if ($skillRelPath !== '' && $skillRelPath !== '.') {
+            if (str_starts_with($skillRelPath, '-') || str_contains($skillRelPath, '..')) {
+                throw new RuntimeException('Invalid skill path.');
+            }
+            $args[] = '--';
+            $args[] = $skillRelPath;
+        }
+
+        $treeRes = self::runGit($args, Repository::AUTH_NONE, '');
+        $entries = explode("\0", $treeRes['stdout']);
+        $prefix  = ($skillRelPath !== '' && $skillRelPath !== '.') ? rtrim($skillRelPath, '/') . '/' : '';
+        $files   = [];
+
+        foreach ($entries as $entry) {
+            if ($entry === '') {
+                continue;
+            }
+            $tabPos = strpos($entry, "\t");
+            if ($tabPos === false) {
+                continue;
+            }
+            $meta = substr($entry, 0, $tabPos);
+            $path = substr($entry, $tabPos + 1);
+            $parts = explode(' ', $meta);
+            if (count($parts) < 3) {
+                continue;
+            }
+            [$mode, $type, $oid] = $parts;
+            // Skip symlinks (120000) and non-blobs to match collectRegularFiles().
+            if ($type !== 'blob' || $mode === '120000') {
+                continue;
+            }
+
+            $relPath = $prefix !== '' && str_starts_with($path, $prefix)
+                ? substr($path, strlen($prefix))
+                : $path;
+
+            if ($relPath === '' || str_starts_with($relPath, '.git/') || $relPath === '.git') {
+                continue;
+            }
+
+            $blobRes = self::runGit(['-C', $repoDir, 'cat-file', 'blob', $oid], Repository::AUTH_NONE, '');
+            $content = $blobRes['stdout'];
+            $files[] = [
+                'path'    => $relPath,
+                'content' => $content,
+                'sha256'  => hash('sha256', $content),
+            ];
+        }
+
+        usort($files, static fn(array $a, array $b): int => strcmp($a['path'], $b['path']));
+
+        return $files;
+    }
+
+    /**
+     * Compute a unified git diff for a skill path between two commits.
+     *
+     * @param string $repoDir
+     * @param string $fromCommit
+     * @param string $toCommit
+     * @param string $skillRelPath
+     * @return string
+     */
+    public static function getDiff(string $repoDir, string $fromCommit, string $toCommit, string $skillRelPath): string
+    {
+        if (!is_dir($repoDir . '/.git')) {
+            return '';
+        }
+        if (
+            !preg_match('/\A[0-9a-f]{40}\z/i', $fromCommit)
+            || !preg_match('/\A[0-9a-f]{40}\z/i', $toCommit)
+        ) {
+            return '';
+        }
+
+        $args = ['-C', $repoDir, 'diff', '--no-color', $fromCommit, $toCommit];
+        if ($skillRelPath !== '' && $skillRelPath !== '.') {
+            if (str_starts_with($skillRelPath, '-') || str_contains($skillRelPath, '..')) {
+                return '';
+            }
+            $args[] = '--';
+            $args[] = $skillRelPath;
+        }
+
+        $res = self::runGit($args, Repository::AUTH_NONE, '');
+
+        return $res['stdout'];
     }
 
     /**
