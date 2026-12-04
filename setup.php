@@ -25,6 +25,7 @@
  */
 
 use Glpi\Plugin\Hooks;
+use GlpiPlugin\Skillsync\Assignment;
 use GlpiPlugin\Skillsync\CronTask as SkillsyncCronTask;
 use GlpiPlugin\Skillsync\Menu;
 use GlpiPlugin\Skillsync\Profile;
@@ -55,6 +56,7 @@ function plugin_init_skillsync(): void
     Plugin::registerClass(Repository::class);
     Plugin::registerClass(Skill::class);
     Plugin::registerClass(SkillVersion::class, ['addtabon' => Skill::class]);
+    Plugin::registerClass(Assignment::class, ['addtabon' => Skill::class]);
     Plugin::registerClass(SkillsyncCronTask::class);
 
     if (Session::getLoginUserID()) {
