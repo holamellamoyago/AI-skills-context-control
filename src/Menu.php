@@ -55,8 +55,19 @@ class Menu extends CommonGLPI
      */
     public static function getMenuContent()
     {
-        $options = [];
-        $defaultPage = null;
+        if (!Session::getLoginUserID()) {
+            return false;
+        }
+
+        $myskillsUrl = '/plugins/skillsync/front/myskills.php';
+        $options     = [
+            'myskills' => [
+                'title' => __('My skills', 'skillsync'),
+                'page'  => $myskillsUrl,
+                'icon'  => 'ti ti-sparkles',
+            ],
+        ];
+        $defaultPage = $myskillsUrl;
 
         if (Session::haveRight(Profile::RIGHT_SKILL, READ)) {
             $skillSearch = Skill::getSearchURL(false);

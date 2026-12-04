@@ -1,0 +1,212 @@
+{#
+ # -------------------------------------------------------------------------
+ # Skill Sync plugin for GLPI
+ # -------------------------------------------------------------------------
+ #
+ # LICENSE
+ #
+ # This file is part of Skill Sync.
+ #
+ # Skill Sync is free software; you can redistribute it and/or modify
+ # it under the terms of the GNU General Public License as published by
+ # the Free Software Foundation; either version 2 of the License, or
+ # (at your option) any later version.
+ #
+ # Skill Sync is distributed in the hope that it will be useful,
+ # but WITHOUT ANY WARRANTY; without even the implied warranty of
+ # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ # GNU General Public License for more details.
+ #
+ # You should have received a copy of the GNU General Public License
+ # along with Skill Sync. If not, see <http://www.gnu.org/licenses/>.
+ # -------------------------------------------------------------------------
+ #}
+
+<div class="container-xl my-3">
+    <div class="card mb-3">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h2 class="card-title mb-0">
+                    <i class="ti ti-sparkles me-2"></i>{{ title }}
+                </h2>
+                <div class="text-muted small mt-1">
+                    {{ __('Approved skills assigned to your account, comparing your local synced version against the latest available version.', 'skillsync') }}
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button"
+                        class="btn btn-outline-primary"
+                        id="skillsync-copy-cmd-btn"
+                        data-command="{{ sync_command }}">
+                    <i class="ti ti-copy me-1"></i>
+                    <span class="skillsync-copy-label">{{ __('Copy sync command', 'skillsync') }}</span>
+                </button>
+
+                {% if can_refresh %}
+                    <form method="post" action="{{ form_action }}" class="d-inline" data-submit-once>
+                        <button type="submit" name="refresh_repos" value="1" class="btn btn-primary">
+                            <i class="ti ti-refresh me-1"></i>{{ __('Refresh', 'skillsync') }}
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card-body border-bottom bg-body-tertiary py-2">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+                <div>
+                    <span class="text-muted me-2">{{ __('CLI sync command:', 'skillsync') }}</span>
+                    <code id="skillsync-cli-cmd" class="user-select-all">{{ sync_command }}</code>
+                </div>
+                <div class="text-muted">
+                    {{ __('First-time setup:', 'skillsync') }}
+                    <code class="user-select-all">{{ login_command }}</code>
+                </div>
+            </div>
+        </div>
+
+        {% if skills is empty %}
+            <div class="card-body">
+                <div class="alert alert-info mb-0">
+                    <i class="ti ti-info-circle me-2"></i>
+                    {{ __('No approved skills are currently assigned to your account.', 'skillsync') }}
+                </div>
+            </div>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-hover table-striped card-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>{{ __('Skill', 'skillsync') }}</th>
+                            <th>{{ __('Slug', 'skillsync') }}</th>
+                            <th>{{ __('Requirement', 'skillsync') }}</th>
+                            <th>{{ __('Installed version', 'skillsync') }}</th>
+                            <th>{{ __('Available version', 'skillsync') }}</th>
+                            <th>{{ __('Status', 'skillsync') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for skill in skills %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ skill.name }}</div>
+                                    {% if skill.description %}
+                                        <div class="text-muted small">{{ skill.description }}</div>
+                                    {% endif %}
+                                </td>
+                                <td><code>{{ skill.slug }}</code></td>
+                                <td>
+                                    {% if skill.mandatory %}
+                                        <span class="badge bg-red-lt text-red">{{ __('Mandatory', 'skillsync') }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-lt text-secondary">{{ __('Optional', 'skillsync') }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if skill.installed %}
+                                        <div>
+                                            <span class="fw-medium">{{ skill.installed.display_version }}</span>
+                                            <code class="small ms-1">{{ skill.installed.short_commit }}</code>
+                                        </div>
+                                        {% if skill.installed.last_seen_at %}
+                                            <div class="text-muted small">
+                                                {{ __('Synced:', 'skillsync') }} {{ skill.installed.last_seen_at }}
+                                            </div>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">{{ __('Not installed', 'skillsync') }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div>
+                                        <span class="fw-medium">{{ skill.available.display_version }}</span>
+                                        <code class="small ms-1">{{ skill.available.short_commit }}</code>
+                                    </div>
+                                    {% if skill.available.approved_at %}
+                                        <div class="text-muted small">
+                                            {{ __('Approved:', 'skillsync') }} {{ skill.available.approved_at }}
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if skill.sync_status == 'up_to_date' %}
+                                        <span class="badge bg-green-lt text-green">
+                                            <i class="ti ti-check me-1"></i>{{ __('Up to date', 'skillsync') }}
+                                        </span>
+                                    {% elseif skill.sync_status == 'update_available' %}
+                                        <span class="badge bg-yellow-lt text-yellow">
+                                            <i class="ti ti-arrow-up-circle me-1"></i>{{ __('Update available', 'skillsync') }}
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-blue-lt text-blue">
+                                            <i class="ti ti-download me-1"></i>{{ __('Pending sync', 'skillsync') }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+(function () {
+    const btn = document.getElementById('skillsync-copy-cmd-btn');
+    if (!btn) {
+        return;
+    }
+
+    const label = btn.querySelector('.skillsync-copy-label');
+    const originalText = label ? label.textContent : '';
+    const copiedText = {{ __('Copied!', 'skillsync')|json_encode|raw }};
+
+    function showCopiedFeedback() {
+        if (!label) {
+            return;
+        }
+        label.textContent = copiedText;
+        btn.classList.remove('btn-outline-primary');
+        btn.classList.add('btn-success');
+        setTimeout(function () {
+            label.textContent = originalText;
+            btn.classList.remove('btn-success');
+            btn.classList.add('btn-outline-primary');
+        }, 2000);
+    }
+
+    btn.addEventListener('click', function () {
+        const command = btn.getAttribute('data-command') || '';
+        if (!command) {
+            return;
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(command).then(showCopiedFeedback).catch(function () {
+                fallbackCopy(command);
+            });
+        } else {
+            fallbackCopy(command);
+        }
+    });
+
+    function fallbackCopy(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+            if (document.execCommand('copy')) {
+                showCopiedFeedback();
+            }
+        } finally {
+            document.body.removeChild(textarea);
+        }
+    }
+})();
+</script>
