@@ -238,7 +238,7 @@ los logs y no deben quedar en el servidor.
   (bind mount o script) en el README; dejar constancia de que no se hace push.
 - **Criterio de hecho:** plan con todos los `[x]` y README con el comando de
   despliegue.
-- **Commit:** `docs: fixes plan status and deploy instructions` (hash pendiente)
+- **Commit:** `docs: fixes plan status and deploy instructions` → `ac330ec`
 - **Estado:** Hecho. Todos los puntos P0–P6 marcados con `[x]` y su hash.
   `README.md` documenta el despliegue de desarrollo con `scripts/deploy.ps1`
   (copiar plugin sin `.git`/`.idea` con `docker cp`, `chown www-data` y limpiar
