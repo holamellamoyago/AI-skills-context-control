@@ -112,26 +112,26 @@ class Skill extends CommonDBTM
 
         echo "<tr class='tab_bg_1'>";
         echo "<td>" . __('Name') . "</td>";
-        echo "<td><strong>" . Html::entities_deep((string) ($this->fields['name'] ?? '')) . "</strong></td>";
+        echo "<td><strong>" . htmlescape((string) ($this->fields['name'] ?? '')) . "</strong></td>";
         echo "<td>" . Repository::getTypeName(1) . "</td>";
         echo "<td>" . $repoLink . "</td>";
         echo "</tr>";
 
         echo "<tr class='tab_bg_1'>";
         echo "<td>" . __('Slug', 'skillsync') . "</td>";
-        echo "<td><code>" . Html::entities_deep((string) ($this->fields['slug'] ?? '')) . "</code></td>";
+        echo "<td><code>" . htmlescape((string) ($this->fields['slug'] ?? '')) . "</code></td>";
         echo "<td>" . __('Active') . "</td>";
         echo "<td>" . Dropdown::getYesNo((int) ($this->fields['is_active'] ?? 0)) . "</td>";
         echo "</tr>";
 
         echo "<tr class='tab_bg_1'>";
         echo "<td>" . __('Path in repository', 'skillsync') . "</td>";
-        echo "<td colspan='3'><code>" . Html::entities_deep((string) ($this->fields['path'] ?? '')) . "</code></td>";
+        echo "<td colspan='3'><code>" . htmlescape((string) ($this->fields['path'] ?? '')) . "</code></td>";
         echo "</tr>";
 
         echo "<tr class='tab_bg_1'>";
         echo "<td>" . __('Description') . "</td>";
-        echo "<td colspan='3'>" . nl2br(Html::entities_deep((string) ($this->fields['description'] ?? ''))) . "</td>";
+        echo "<td colspan='3'>" . nl2br(htmlescape((string) ($this->fields['description'] ?? ''))) . "</td>";
         echo "</tr>";
 
         $this->showFormButtons([

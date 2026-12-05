@@ -257,7 +257,7 @@ class Repository extends CommonDBTM
             ? __('Secret stored (leave blank to keep)', 'skillsync')
             : __('Enter token or private key', 'skillsync');
         echo "<input type='password' id='skillsync_auth_secret' name='auth_secret' value='' "
-            . "autocomplete='new-password' class='form-control' placeholder='" . Html::entities_deep($placeholder) . "'>";
+            . "autocomplete='new-password' class='form-control' placeholder='" . htmlescape($placeholder) . "'>";
         if ($hasSecret) {
             echo "<div class='mt-1'>";
             echo "<label class='form-check form-check-inline'>";
@@ -274,14 +274,14 @@ class Repository extends CommonDBTM
             echo "<td>" . __('Last sync', 'skillsync') . "</td>";
             echo "<td>" . Html::convDateTime($this->fields['last_sync_at'] ?? null) . "</td>";
             echo "<td>" . __('Last commit', 'skillsync') . "</td>";
-            echo "<td><code>" . Html::entities_deep((string) ($this->fields['last_commit'] ?? '-')) . "</code></td>";
+            echo "<td><code>" . htmlescape((string) ($this->fields['last_commit'] ?? '-')) . "</code></td>";
             echo "</tr>";
 
             if (!empty($this->fields['last_error'])) {
                 echo "<tr class='tab_bg_1'>";
                 echo "<td>" . __('Last error', 'skillsync') . "</td>";
                 echo "<td colspan='3'><div class='alert alert-danger mb-0'>"
-                    . nl2br(Html::entities_deep((string) $this->fields['last_error']))
+                    . nl2br(htmlescape((string) $this->fields['last_error']))
                     . "</div></td>";
                 echo "</tr>";
             }
