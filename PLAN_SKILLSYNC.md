@@ -47,7 +47,7 @@ Plugin de GLPI 12 que sincroniza skills de Claude Code entre compañeros según 
 - [x] P9 · CLI de sincronización · modelo: sonnet · deps: P8 · commit: `171a7c4`
 - [x] P10 · Botón «Actualizar» y vista «Mis skills» en GLPI · modelo: sonnet · deps: P8 · commit: `4cfd468`
 - [x] P11 · Estadísticas de uso (Fase 2) · modelo: sonnet · deps: P9 · commit: `7469d78`
-- [ ] P12 · Traducciones y documentación · modelo: haiku · deps: P10
+- [x] P12 · Traducciones y documentación · modelo: haiku · deps: P10 · commit: `d503199`
 
 ## Al terminar cada punto
 
