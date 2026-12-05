@@ -2,6 +2,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: skillsync 0.1.0\n"
+"POT-Creation-Date: 2026-12-05 14:20+0100\n"
+"PO-Revision-Date: 2026-12-05 14:20+0100\n"
 "Language: es_ES\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -10,6 +12,56 @@ msgstr ""
 
 msgid "Skill Sync"
 msgstr "Skill Sync"
+
+msgid "Scan configured Git repositories for skill updates"
+msgstr "Escanear los repositorios Git configurados en busca de actualizaciones de skills"
+
+msgid "Invalid skill."
+msgstr "Skill no válida."
+
+msgid "Skill not found."
+msgstr "Skill no encontrada."
+
+msgid "An identical assignment already exists for this skill."
+msgstr "Ya existe una asignación idéntica para esta skill."
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "Actions"
+msgstr "Acciones"
+
+msgid "No assignments found."
+msgstr "No se encontraron asignaciones."
+
+msgid "All profiles"
+msgstr "Todos los perfiles"
+
+msgid "All groups"
+msgstr "Todos los grupos"
+
+msgid "Mandatory"
+msgstr "Obligatoria"
+
+msgid "Optional"
+msgstr "Opcional"
+
+msgid "Delete this assignment?"
+msgstr "¿Eliminar esta asignación?"
+
+msgid "Add an assignment"
+msgstr "Añadir una asignación"
+
+msgid "Assignment"
+msgid_plural "Assignments"
+msgstr[0] "Asignación"
+msgstr[1] "Asignaciones"
+
+msgid "Scan Skill Sync Git repositories for new or updated skills"
+msgstr "Escanear repositorios Git de Skill Sync para buscar skills nuevas o actualizadas"
+
+msgid "My skills"
+msgstr "Mis skills"
 
 msgid "Repositories"
 msgstr "Repositorios"
@@ -22,16 +74,6 @@ msgstr "Asignaciones"
 
 msgid "Approve skills"
 msgstr "Aprobar skills"
-
-msgid "Repository"
-msgid_plural "Repositories"
-msgstr[0] "Repositorio"
-msgstr[1] "Repositorios"
-
-msgid "Skill"
-msgid_plural "Skills"
-msgstr[0] "Skill"
-msgstr[1] "Skills"
 
 msgid "None (public repository)"
 msgstr "Ninguna (repositorio público)"
@@ -78,8 +120,222 @@ msgstr "Último commit"
 msgid "Last error"
 msgstr "Último error"
 
+msgid "Repository"
+msgid_plural "Repositories"
+msgstr[0] "Repositorio"
+msgstr[1] "Repositorios"
+
 msgid "Slug"
 msgstr "Slug"
 
 msgid "Path in repository"
 msgstr "Ruta en el repositorio"
+
+msgid "Skill"
+msgid_plural "Skills"
+msgstr[0] "Skill"
+msgstr[1] "Skills"
+
+msgid "Pending"
+msgstr "Pendiente"
+
+msgid "Approved"
+msgstr "Aprobada"
+
+msgid "Rejected"
+msgstr "Rechazada"
+
+msgid "Retired"
+msgstr "Retirada"
+
+msgid "Skill version not found."
+msgstr "Versión de skill no encontrada."
+
+msgid "Skill directory missing on disk."
+msgstr "Falta el directorio de la skill en disco."
+
+msgid "No skill files found for this version."
+msgstr "No se encontraron ficheros de skill para esta versión."
+
+msgid "Content hash mismatch: files on disk were altered after scanning."
+msgstr "El hash de contenido no coincide: los ficheros en disco se alteraron tras el escaneo."
+
+msgid "Version"
+msgstr "Versión"
+
+msgid "Commit"
+msgstr "Commit"
+
+msgid "Content hash"
+msgstr "Hash de contenido"
+
+msgid "Approver"
+msgstr "Aprobador"
+
+msgid "Approval date"
+msgstr "Fecha de aprobación"
+
+msgid "Comment"
+msgstr "Comentario"
+
+msgid "No versions found."
+msgstr "No se encontraron versiones."
+
+msgid "Review / Diff"
+msgstr "Revisión / Diff"
+
+msgid "Version label"
+msgstr "Etiqueta de versión"
+
+msgid "Stored content hash"
+msgstr "Hash de contenido almacenado"
+
+msgid "Disk hash verification"
+msgstr "Verificación de hash en disco"
+
+msgid "Verified on disk"
+msgstr "Verificado en disco"
+
+msgid "Hash verification failed — blocked!"
+msgstr "Error de verificación de hash — ¡bloqueada!"
+
+msgid "Approval comment"
+msgstr "Comentario de aprobación"
+
+msgid "Approval decision"
+msgstr "Decisión de aprobación"
+
+msgid "Approve"
+msgstr "Aprobar"
+
+msgid "Reject"
+msgstr "Rechazar"
+
+msgid "Retire"
+msgstr "Retirar"
+
+#, php-format
+msgid "Diff vs previous approved version (#%d, commit %s)"
+msgstr "Diff respecto a la versión aprobada anterior (#%d, commit %s)"
+
+msgid "Skill contents (no previous approved version)"
+msgstr "Contenido de la skill (sin versión aprobada previa)"
+
+msgid "No textual differences."
+msgstr "Sin diferencias textuales."
+
+msgid "You do not have permission to approve or reject skill versions."
+msgstr "No tienes permiso para aprobar o rechazar versiones de skills."
+
+msgid "Invalid version status transition."
+msgstr "Transición de estado de versión no válida."
+
+#, php-format
+msgid "Approval blocked: %s"
+msgstr "Aprobación bloqueada: %s"
+
+msgid "Skill version"
+msgid_plural "Skill versions"
+msgstr[0] "Versión de skill"
+msgstr[1] "Versiones de skill"
+
+msgid "Total skill installations"
+msgstr "Total de instalaciones de skills"
+
+msgid "Active Skill Sync users"
+msgstr "Usuarios activos de Skill Sync"
+
+msgid "Skill installations by skill"
+msgstr "Instalaciones por skill"
+
+msgid "Skill installations by group"
+msgstr "Instalaciones por grupo"
+
+msgid "Skill installations by version"
+msgstr "Instalaciones por versión"
+
+msgid "Skill Sync usage"
+msgstr "Uso de Skill Sync"
+
+msgid "No group"
+msgstr "Sin grupo"
+
+msgid "Assignment added."
+msgstr "Asignación añadida."
+
+msgid "Assignment deleted."
+msgstr "Asignación eliminada."
+
+msgid "Unknown error"
+msgstr "Error desconocido"
+
+msgid "No active repositories configured to scan."
+msgstr "No hay repositorios activos configurados para escanear."
+
+#, php-format
+msgid "Scanned %1$d repository(ies); %2$d new pending version(s) created."
+msgstr "Escaneado(s) %1$d repositorio(s); %2$d nueva(s) versión(es) pendiente(s) creada(s)."
+
+#, php-format
+msgid "Scanned %1$d/%2$d repository(ies); %3$d new pending version(s) created. Errors: %4$s"
+msgstr "Escaneado(s) %1$d/%2$d repositorio(s); %3$d nueva(s) versión(es) pendiente(s) creada(s). Errores: %4$s"
+
+msgid "Skill version approved."
+msgstr "Versión de skill aprobada."
+
+msgid "Skill version rejected."
+msgstr "Versión de skill rechazada."
+
+msgid "Skill version retired."
+msgstr "Versión de skill retirada."
+
+msgid "Approved skills assigned to your account, comparing your local synced version against the latest available version."
+msgstr "Skills aprobadas asignadas a tu cuenta, comparando tu versión sincronizada local con la última versión disponible."
+
+msgid "Copy sync command"
+msgstr "Copiar comando de sincronización"
+
+msgid "Refresh"
+msgstr "Actualizar"
+
+msgid "CLI sync command:"
+msgstr "Comando CLI de sincronización:"
+
+msgid "First-time setup:"
+msgstr "Configuración inicial:"
+
+msgid "No approved skills are currently assigned to your account."
+msgstr "No hay skills aprobadas asignadas a tu cuenta actualmente."
+
+msgid "Requirement"
+msgstr "Requisito"
+
+msgid "Installed version"
+msgstr "Versión instalada"
+
+msgid "Available version"
+msgstr "Versión disponible"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Synced:"
+msgstr "Sincronizada:"
+
+msgid "Not installed"
+msgstr "No instalada"
+
+msgid "Approved:"
+msgstr "Aprobada:"
+
+msgid "Up to date"
+msgstr "Actualizada"
+
+msgid "Update available"
+msgstr "Actualización disponible"
+
+msgid "Pending sync"
+msgstr "Pendiente de sincronizar"
+
+msgid "Copied!"
+msgstr "¡Copiado!"
