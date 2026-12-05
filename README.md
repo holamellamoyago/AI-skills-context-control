@@ -11,6 +11,33 @@ Plugin de **GLPI 12** para sincronizar skills de Claude Code entre compañeros s
 
 ---
 
+## Despliegue de desarrollo (Docker)
+
+El contenedor de GLPI **no** monta el repositorio: sirve una copia del plugin en
+`/var/www/glpi/plugins/skillsync`. Por eso, editar los ficheros del repo **no**
+cambia lo que ejecuta GLPI. Tras cada cambio hay que desplegar y limpiar la caché.
+
+En este repo el despliegue se hace con un único comando (Windows/PowerShell):
+
+```powershell
+.\scripts\deploy.ps1
+```
+
+`scripts/deploy.ps1` realiza, por defecto sobre el contenedor `glpi`:
+
+1. Copia el plugin a un directorio temporal excluyendo `.git` y `.idea`.
+2. Reemplaza `/var/www/glpi/plugins/skillsync` en el contenedor con `docker cp`.
+3. Restaura el propietario `www-data:www-data`.
+4. Vacía `/var/glpi/files/_cache/*` para forzar la regeneración de la caché Twig.
+
+Parámetros opcionales: `-Container`, `-PluginDir` y `-CacheDir`.
+
+Tras desplegar, recarga `http://localhost:10012` (la caché se regenera sola).
+Esta configuración es **solo para desarrollo**; en producción usa la instalación
+normal descrita abajo.
+
+---
+
 ## 1. Instalación
 
 1. Copia o enlaza el directorio del plugin como `skillsync` dentro de la carpeta `plugins/` de tu instalación de GLPI 12:

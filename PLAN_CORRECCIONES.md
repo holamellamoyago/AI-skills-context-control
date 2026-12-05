@@ -203,7 +203,7 @@ los logs y no deben quedar en el servidor.
   `/tmp` y revisar que el log no reciba errores nuevos del plugin.
 - **Criterio de hecho:** checklist en verde y `php-errors.log` sin entradas
   nuevas de `skillsync` salvo las esperadas por permisos.
-- **Commit:** `test: regression checklist and log cleanup`.
+- **Commit:** `test: regression checklist and log cleanup` → `3ab0404`.
 - **Estado:** Hecho, sin cambios de código ni despliegue. Datos de prueba
   sembrados temporalmente (repo `p5-test-repo`, 2 skills, 2 versiones
   aprobadas, asignaciones a Technician/Super-Admin e instalaciones) y
@@ -231,14 +231,20 @@ los logs y no deben quedar en el servidor.
   - [x] `php-errors.log`: 494 líneas, 0 entradas nuevas tras 13:59:25; sin
     errores nuevos de `skillsync`.
 
-### P6 · Commit final y actualización de documentación
+### [x] P6 · Commit final y actualización de documentación
 - **Modelo:** `deepseek/deepseek-v4.1-flash`.
 - **Archivos:** `PLAN_CORRECCIONES.md`, `README.md`/`docs/` si aplica.
 - **Pasos:** marcar los puntos con su hash; anotar el modelo de despliegue
   (bind mount o script) en el README; dejar constancia de que no se hace push.
 - **Criterio de hecho:** plan con todos los `[x]` y README con el comando de
   despliegue.
-- **Commit:** `docs: fixes plan status and deploy instructions`
+- **Commit:** `docs: fixes plan status and deploy instructions` (hash pendiente)
+- **Estado:** Hecho. Todos los puntos P0–P6 marcados con `[x]` y su hash.
+  `README.md` documenta el despliegue de desarrollo con `scripts/deploy.ps1`
+  (copiar plugin sin `.git`/`.idea` con `docker cp`, `chown www-data` y limpiar
+  la caché Twig). **No se hace `push`**: los commits quedan solo en la rama
+  local `feat/skillsync` hasta decidirlo con la rama; nunca se hace `push` a la
+  rama base.
 
 ## Verificación rápida (referencia)
 
