@@ -32,6 +32,7 @@ use GlpiPlugin\Skillsync\Profile;
 use GlpiPlugin\Skillsync\Repository;
 use GlpiPlugin\Skillsync\Skill;
 use GlpiPlugin\Skillsync\SkillVersion;
+use GlpiPlugin\Skillsync\Stats;
 
 define('PLUGIN_SKILLSYNC_VERSION', '0.1.0');
 define('PLUGIN_SKILLSYNC_MIN_GLPI', '12.0.0');
@@ -58,6 +59,9 @@ function plugin_init_skillsync(): void
     Plugin::registerClass(SkillVersion::class, ['addtabon' => Skill::class]);
     Plugin::registerClass(Assignment::class, ['addtabon' => Skill::class]);
     Plugin::registerClass(SkillsyncCronTask::class);
+
+    $PLUGIN_HOOKS[Hooks::DASHBOARD_CARDS]['skillsync']    = [Stats::class, 'getDashboardCards'];
+    $PLUGIN_HOOKS[Hooks::DASHBOARD_DEFAULTS]['skillsync'] = [Stats::class, 'getDefaultDashboards'];
 
     if (Session::getLoginUserID()) {
         $PLUGIN_HOOKS[Hooks::MENU_TOADD]['skillsync'] = [
