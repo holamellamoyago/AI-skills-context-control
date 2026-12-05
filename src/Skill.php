@@ -204,15 +204,6 @@ class Skill extends CommonDBTM
         ];
 
         $tab[] = [
-            'id'            => '86',
-            'table'         => static::getTable(),
-            'field'         => 'is_recursive',
-            'name'          => __('Child entities'),
-            'datatype'      => 'bool',
-            'massiveaction' => false,
-        ];
-
-        $tab[] = [
             'id'            => '19',
             'table'         => static::getTable(),
             'field'         => 'date_mod',
